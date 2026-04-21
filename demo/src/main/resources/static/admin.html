@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Admin Dashboard</title>
+
+<style>
+body {
+    font-family: Arial;
+    background: #f1f3f6;
+    padding: 20px;
+}
+
+h1, h2 {
+    text-align: center;
+}
+
+.section {
+    background: white;
+    padding: 20px;
+    margin: 20px auto;
+    max-width: 700px;
+    border-radius: 10px;
+}
+
+input, textarea, button {
+    width: 100%;
+    padding: 10px;
+    margin-top: 10px;
+}
+
+button {
+    background: #2874f0;
+    color: white;
+    border: none;
+    cursor: pointer;
+}
+
+.delete-btn {
+    background: red;
+}
+
+.preview img {
+    width: 120px;
+    height: 120px;
+    object-fit: contain;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Admin Dashboard</h1>
+
+<script>
+const token = localStorage.getItem("token");
+const role = localStorage.getItem("role");
+
+// 🔐 PROTECTION
+if (!token || role !== "ADMIN") {
+    alert("Access denied");
+    window.location.href = "dashboard.html";
+}
+</script>
+
+<!-- ADD PRODUCT -->
+<div class="section">
+<h2>Add Product</h2>
+
+<input id="name" placeholder="Name">
+<input id="price" type="number" placeholder="Price">
+<input id="category" placeholder="Category">
+<input id="imageUrl" placeholder="Image URL" oninput="previewImage()">
+<input id="stock" type="number" placeholder="Stock">
+<textarea id="description" placeholder="Description"></textarea>
+
+<div class="preview">
+    <img id="previewImg" src="https://via.placeholder.com/120">
+</div>
+
+<button onclick="addProduct()">Add Product</button>
+</div>
+
+<!-- PRODUCTS -->
+<div class="section">
+<h2>All Products</h2>
+<table id="productTable"></table>
+</div>
+
+<!-- ORDERS -->
+<div class="section">
+<h2>All Orders</h2>
+<table id="orderTable"></table>
+</div>
+
+<script>
+
+// IMAGE PREVIEW
+function previewImage() {
+    previewImg.src = imageUrl.value || "https://via.placeholder.com/120";
+}
+
+// ADD PRODUCT
+function addProduct() {
+
+    if (!name.value || !price.value) {
+        alert("Name & Price required");
+        return;
+    }
+
+    const product = {
+        name: name.value,
+        price: price.value,
+        category: category.value,
+        imageUrl: imageUrl.value,
+        stock: stock.value,
+        description: description.value
+    };
+
+    fetch("http://localhost:8080/products/admin/add", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + token
+        },
+        body: JSON.stringify(product)
+    })
+    .then(() => {
+        alert("Product added");
+        loadProducts();
+    });
+}
+
+// LOAD PRODUCTS
+function loadProducts() {
+    fetch("http://localhost:8080/products")
+    .then(res => res.json())
+    .then(products => {
+
+        productTable.innerHTML = `
+        <tr>
+            <th>ID</th><th>Name</th><th>Price</th><th>Action</th>
+        </tr>`;
+
+        products.forEach(p => {
+            productTable.innerHTML += `
+            <tr>
+                <td>${p.id}</td>
+                <td>${p.name}</td>
+                <td>₹${p.price}</td>
+                <td>
+                    <button class="delete-btn" onclick="deleteProduct(${p.id})">
+                        Delete
+                    </button>
+                </td>
+            </tr>`;
+        });
+    });
+}
+
+// DELETE PRODUCT
+function deleteProduct(id) {
+    fetch(`http://localhost:8080/products/admin/delete/${id}`, {
+        method: "DELETE",
+        headers: {
+            "Authorization": "Bearer " + token
+        }
+    })
+    .then(() => {
+        alert("Deleted");
+        loadProducts();
+    });
+}
+
+// LOAD ORDERS
+function loadOrders() {
+    fetch("http://localhost:8080/orders/admin/all", {
+        headers: {
+            "Authorization": "Bearer " + token
+        }
+    })
+    .then(res => res.json())
+    .then(orders => {
+
+        orderTable.innerHTML = `
+        <tr>
+            <th>ID</th><th>User</th><th>Total</th><th>Status</th>
+        </tr>`;
+
+        orders.forEach(o => {
+            orderTable.innerHTML += `
+            <tr>
+                <td>${o.id}</td>
+                <td>${o.userEmail}</td>
+                <td>₹${o.totalAmount}</td>
+                <td>${o.status}</td>
+            </tr>`;
+        });
+    });
+}
+
+// INIT
+loadProducts();
+loadOrders();
+
+</script>
+
+</body>
+</html>

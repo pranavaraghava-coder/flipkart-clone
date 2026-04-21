@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Orders</title>
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+        .container { padding: 40px 60px; }
+        .title { font-size: 26px; margin-bottom: 20px; }
+
+        .order {
+            padding: 20px;
+            border-bottom: 1px solid #ddd;
+            cursor: pointer;
+        }
+
+        .order:hover {
+            background: #f9f9f9;
+        }
+
+        .amount {
+            font-size: 18px;
+            margin-top: 5px;
+        }
+
+        .status {
+            color: green;
+            font-size: 13px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="navbar">
+    <div class="logo">MINI FLIPKART</div>
+    <div>
+        <a href="products.html">Products</a>
+        <a href="cart.html">Cart</a>
+    </div>
+</div>
+
+<div class="container">
+    <div class="title">Your Orders</div>
+    <div id="orders"></div>
+</div>
+
+<script>
+
+const token = localStorage.getItem("token");
+
+fetch("http://localhost:8080/orders", {
+    headers: { "Authorization": "Bearer " + token }
+})
+.then(res => res.json())
+.then(data => {
+
+    const container = document.getElementById("orders");
+
+    if(data.length === 0){
+        container.innerText = "No orders yet.";
+        return;
+    }
+
+    data.forEach(o => {
+
+        const div = document.createElement("div");
+        div.className = "order";
+
+        div.innerHTML = `
+            <div><b>Order #${o.id}</b></div>
+            <div class="amount">₹ ${o.totalAmount}</div>
+            <div class="status">${o.status}</div>
+        `;
+
+        div.onclick = () => {
+            alert(
+                "Order #" + o.id +
+                "\nStatus: " + o.status +
+                "\nDelivery: 3-5 days"
+            );
+        };
+
+        container.appendChild(div);
+    });
+});
+
+</script>
+
+</body>
+</html>

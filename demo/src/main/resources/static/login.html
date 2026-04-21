@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Login</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Poppins', sans-serif;
+            background: #f5f6fa;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+        }
+
+        h1 {
+            font-size: 42px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        p {
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .container {
+            display: flex;
+            gap: 40px;
+            align-items: center;
+        }
+
+        .form-box {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            width: 300px;
+        }
+
+        input {
+            width: 100%;
+            padding: 14px;
+            margin-bottom: 15px;
+            border-radius: 25px;
+            border: 1px solid #ddd;
+            outline: none;
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 14px;
+            border-radius: 25px;
+            border: none;
+            background: black;
+            color: white;
+            cursor: pointer;
+        }
+
+        .login-btn:disabled {
+            background: #888;
+            cursor: not-allowed;
+        }
+
+        .right-box {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .alt-btn {
+            padding: 12px 20px;
+            border-radius: 25px;
+            border: 1px solid #ddd;
+        }
+
+        .footer {
+            margin-top: 20px;
+            font-size: 12px;
+            color: #888;
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>Login to Your Account</h1>
+<p>Access your Mini Flipkart</p>
+
+<div class="container">
+
+    <div class="form-box">
+        <input type="email" id="email" placeholder="Email" required>
+        <input type="password" id="password" placeholder="Password" required>
+
+        <button class="login-btn" id="loginBtn" onclick="login()">Login</button>
+
+        <p style="text-align:center;">
+            New user? <a href="register.html">Register</a>
+        </p>
+    </div>
+
+    <div class="right-box">
+        <div class="alt-btn">Secure Login</div>
+        <div class="alt-btn">Fast Checkout</div>
+        <div class="alt-btn">Track Orders Easily</div>
+    </div>
+
+</div>
+
+<div class="footer">
+    Privacy Policy | Terms & Conditions
+</div>
+
+<script>
+
+// Decode JWT
+function parseJwt(token) {
+    try {
+        return JSON.parse(atob(token.split('.')[1]));
+    } catch {
+        return null;
+    }
+}
+
+function login() {
+
+    const btn = document.getElementById("loginBtn");
+    btn.disabled = true;
+    btn.innerText = "Logging in...";
+
+    const emailValue = document.getElementById("email").value;
+    const passwordValue = document.getElementById("password").value;
+
+    fetch("http://localhost:8080/auth/login", {
+        method: "POST",
+        headers: {
+            "Content-Type":"application/json"
+        },
+        body: JSON.stringify({
+            email: emailValue,
+            password: passwordValue
+        })
+    })
+    .then(res => res.text())
+    .then(token => {
+
+        if(token.includes("Invalid") || token.length < 20){
+            throw new Error("Invalid credentials");
+        }
+
+        // store token
+        localStorage.setItem("token", token);
+
+        // extract role/email
+        const data = parseJwt(token);
+
+        if(data){
+            localStorage.setItem("email", data.sub);
+            localStorage.setItem("role", data.role);
+        }
+
+        // ✅ FIXED: go to products page
+        window.location.href = "products.html";
+    })
+    .catch(() => {
+        alert("Invalid email or password");
+        btn.disabled = false;
+        btn.innerText = "Login";
+    });
+}
+
+</script>
+
+</body>
+</html>

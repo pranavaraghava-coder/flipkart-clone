@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Poppins', sans-serif;
+            background: #f1f3f6;
+        }
+
+        /* NAVBAR */
+        .navbar {
+            background: #2874f0;
+            color: white;
+            padding: 12px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .profile {
+            position: relative;
+            cursor: pointer;
+        }
+
+        .dropdown {
+            position: absolute;
+            top: 40px;
+            right: 0;
+            background: white;
+            color: black;
+            width: 250px;
+            border-radius: 8px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+            display: none;
+        }
+
+        .dropdown div {
+            padding: 12px 20px;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+        }
+
+        .dropdown div:hover {
+            background: #f5f5f5;
+        }
+
+        .dropdown .title {
+            font-weight: bold;
+            background: #fafafa;
+        }
+
+        .show {
+            display: block;
+        }
+
+        .container {
+            padding: 40px;
+        }
+
+        h2 {
+            margin-bottom: 5px;
+        }
+
+        .role {
+            color: #555;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="navbar">
+    <div>Mini Flipkart</div>
+
+    <div class="profile" onclick="toggleMenu()">
+        <span id="userEmail"></span> ⌄
+
+        <div class="dropdown" id="menu">
+
+            <div class="title">Your Account</div>
+
+            <div onclick="go('products.html')">Browse Products</div>
+            <div onclick="go('orders.html')">Orders</div>
+            <div onclick="go('cart.html')">Cart</div>
+            <div onclick="go('wishlist.html')">Wishlist</div>
+
+            <div id="adminOption"></div>
+
+            <div onclick="logout()">Logout</div>
+
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <h2 id="email"></h2>
+    <p class="role" id="role"></p>
+</div>
+
+<script>
+
+const token = localStorage.getItem("token");
+const role = localStorage.getItem("role");
+
+const payload = JSON.parse(atob(token.split('.')[1]));
+
+document.getElementById("email").innerText = payload.sub;
+document.getElementById("userEmail").innerText = payload.sub;
+document.getElementById("role").innerText = "Role: " + role;
+
+/* ADMIN OPTION */
+if(role === "ADMIN"){
+    document.getElementById("adminOption").innerHTML =
+        `<div onclick="go('admin.html')">Admin Panel</div>`;
+}
+
+/* DROPDOWN */
+function toggleMenu(){
+    document.getElementById("menu").classList.toggle("show");
+}
+
+function go(page){
+    window.location.href = page;
+}
+
+function logout(){
+    localStorage.clear();
+    window.location.href = "login.html";
+}
+
+/* CLOSE WHEN CLICK OUTSIDE */
+window.onclick = function(e){
+    if(!e.target.closest('.profile')){
+        document.getElementById("menu").classList.remove("show");
+    }
+}
+
+</script>
+
+</body>
+</html>

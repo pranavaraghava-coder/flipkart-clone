@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Product</title>
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            padding: 50px;
+            gap: 60px;
+        }
+
+        .image-box img {
+            width: 100%;
+            height: 400px;
+            object-fit: contain;
+            background: #fff;
+            border-radius: 10px;
+        }
+
+        .details {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .details h2 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .details p {
+            color: #555;
+            line-height: 1.6;
+        }
+
+        .price {
+            font-size: 22px;
+            margin: 15px 0;
+            color: green;
+            font-weight: bold;
+        }
+
+        .btn {
+            padding: 14px;
+            border: none;
+            background: #2874f0;
+            color: white;
+            cursor: pointer;
+            width: 200px;
+            margin-top: 10px;
+            border-radius: 5px;
+        }
+
+        .btn:hover {
+            background: #0f5cd6;
+        }
+
+        .buy-btn {
+            background: orange;
+        }
+
+        .back {
+            margin: 20px 50px;
+            display: inline-block;
+            cursor: pointer;
+            color: #555;
+        }
+
+        /* 🔥 Similar Products */
+        .similar {
+            padding: 20px 50px;
+        }
+
+        .similar h3 {
+            margin-bottom: 15px;
+        }
+
+        .similar-grid {
+            display: flex;
+            gap: 20px;
+        }
+
+        .similar-card {
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            width: 150px;
+        }
+
+        .similar-card img {
+            width: 100%;
+            height: 100px;
+            object-fit: contain;
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+<div class="navbar">
+    <div class="logo">MINI FLIPKART</div>
+    <div>
+        <a href="products.html">Products</a>
+        <a href="cart.html">Cart</a>
+        <a href="orders.html">Orders</a>
+    </div>
+</div>
+
+<div class="back" onclick="history.back()">← Back</div>
+
+<div class="container">
+
+    <!-- IMAGE -->
+    <div class="image-box">
+        <img id="image">
+    </div>
+
+    <!-- DETAILS -->
+    <div class="details">
+        <h2 id="name"></h2>
+        <p id="description"></p>
+        <div class="price" id="price"></div>
+        <p id="category"></p>
+        <p id="stock"></p>
+
+        <button class="btn" id="cartBtn" onclick="addToCart()">Add to Cart</button>
+        <button class="btn buy-btn" onclick="buyNow()">Buy Now</button>
+    </div>
+
+</div>
+
+<!-- 🔥 SIMILAR PRODUCTS -->
+<div class="similar">
+    <h3>Similar Products</h3>
+    <div class="similar-grid" id="similar"></div>
+</div>
+
+<script>
+
+const token = localStorage.getItem("token");
+const params = new URLSearchParams(window.location.search);
+const productId = params.get("id");
+
+/* LOAD PRODUCT */
+async function loadProduct() {
+    try {
+        const res = await fetch(`http://localhost:8080/products/${productId}`);
+        const p = await res.json();
+
+        document.getElementById("image").src = getImage(p);
+        document.getElementById("name").innerText = p.name;
+        document.getElementById("description").innerText = p.description || "No description available";
+        document.getElementById("price").innerText = "₹" + p.price;
+        document.getElementById("category").innerText = "Category: " + p.category;
+        document.getElementById("stock").innerText = "Stock: " + p.stock;
+
+        if (p.stock <= 0) {
+            document.getElementById("cartBtn").innerText = "Out of Stock";
+            document.getElementById("cartBtn").disabled = true;
+        }
+
+        loadSimilarProducts(p.category);
+
+    } catch (err) {
+        console.error(err);
+    }
+}
+
+/* IMAGE FIX */
+function getImage(p) {
+    if (p.imageUrl && p.imageUrl !== "null") return p.imageUrl;
+
+    const name = p.name.toLowerCase();
+
+    if (name.includes("iphone"))
+        return "https://m.media-amazon.com/images/I/61cwywLZR-L._SX679_.jpg";
+
+    if (name.includes("samsung"))
+        return "https://m.media-amazon.com/images/I/71ZOtNdaZCL._SX679_.jpg";
+
+    if (name.includes("laptop"))
+        return "https://m.media-amazon.com/images/I/71TPda7cwUL._SX679_.jpg";
+
+    if (name.includes("headphone"))
+        return "https://m.media-amazon.com/images/I/61CGHv6kmWL._SX679_.jpg";
+
+    return "https://via.placeholder.com/400";
+}
+
+/* ADD TO CART */
+function addToCart() {
+    fetch(`http://localhost:8080/cart/add?productId=${productId}`, {
+        method: "POST",
+        headers: {
+            "Authorization": "Bearer " + token
+        }
+    })
+    .then(() => {
+        alert("Added to cart");
+    })
+    .catch(err => {
+        console.error(err);
+        alert("Error adding to cart");
+    });
+}
+
+/* BUY NOW */
+function buyNow() {
+    addToCart();
+    window.location.href = "cart.html";
+}
+
+/* 🔥 SIMILAR PRODUCTS */
+async function loadSimilarProducts(category) {
+    try {
+        const res = await fetch("http://localhost:8080/products");
+        const products = await res.json();
+
+        const filtered = products.filter(p => p.category === category && p.id != productId);
+
+        const container = document.getElementById("similar");
+
+        filtered.slice(0, 4).forEach(p => {
+            const div = document.createElement("div");
+            div.className = "similar-card";
+
+            div.innerHTML = `
+                <img src="${getImage(p)}">
+                <p>${p.name}</p>
+                <p style="color:green;">₹${p.price}</p>
+            `;
+
+            div.onclick = () => {
+                window.location.href = "productdetailes.html?id=" + p.id;
+            };
+
+            container.appendChild(div);
+        });
+
+    } catch (err) {
+        console.error(err);
+    }
+}
+
+/* INIT */
+loadProduct();
+
+</script>
+
+</body>
+</html>

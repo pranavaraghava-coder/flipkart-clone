@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>My Wishlist</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f3f6;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #e91e63;
+        }
+
+        .wishlist-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .card {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .price {
+            color: green;
+            font-weight: bold;
+        }
+
+        button {
+            width: 100%;
+            margin-top: 8px;
+            padding: 8px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .remove-btn {
+            background: #f44336;
+            color: white;
+        }
+
+        .cart-btn {
+            background: #2874f0;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+<h1>My Wishlist</h1>
+
+<div class="wishlist-grid" id="wishlistGrid"></div>
+
+<script>
+/* Hardcoded user (Option A) */
+const email = "raghava@gmail.com";
+
+/* Load wishlist */
+fetch(`/wishlist?email=${email}`)
+    .then(res => res.json())
+    .then(items => {
+        const grid = document.getElementById("wishlistGrid");
+
+        if (items.length === 0) {
+            grid.innerHTML = "<p>Your wishlist is empty</p>";
+            return;
+        }
+
+        items.forEach(w => {
+            const p = w.product;
+
+            const card = document.createElement("div");
+            card.className = "card";
+
+            card.innerHTML = `
+                <h3>${p.name}</h3>
+                <p class="price">₹${p.price}</p>
+            `;
+
+            /* Add to Cart button */
+            const cartBtn = document.createElement("button");
+            cartBtn.className = "cart-btn";
+            cartBtn.innerText = "Add to Cart";
+            cartBtn.onclick = function () {
+                addToCart(p.id);
+            };
+
+            /* Remove from Wishlist button */
+            const removeBtn = document.createElement("button");
+            removeBtn.className = "remove-btn";
+            removeBtn.innerText = "Remove";
+            removeBtn.onclick = function () {
+                removeFromWishlist(p.id);
+            };
+
+            card.appendChild(cartBtn);
+            card.appendChild(removeBtn);
+            grid.appendChild(card);
+        });
+    });
+
+/* Add to cart */
+function addToCart(productId) {
+    fetch(`/cart/add?email=${email}&productId=${productId}`, {
+        method: "POST"
+    })
+    .then(res => res.text())
+    .then(msg => alert(msg));
+}
+
+/* Remove from wishlist */
+function removeFromWishlist(productId) {
+    fetch(`/wishlist/remove?email=${email}&productId=${productId}`, {
+        method: "DELETE"
+    })
+    .then(res => res.text())
+    .then(msg => {
+        alert(msg);
+        location.reload();
+    });
+}
+</script>
+
+</body>
+</html>

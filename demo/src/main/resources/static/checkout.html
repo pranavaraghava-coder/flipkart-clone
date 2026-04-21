@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Checkout</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f3f6;
+            padding: 20px;
+            text-align: center;
+        }
+        button {
+            padding: 12px 25px;
+            background: #2874f0;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Checkout</h1>
+<p>Ready to place your order?</p>
+
+<button onclick="placeOrder()">Place Order</button>
+
+<p id="msg"></p>
+
+<script>
+const email = "raghava@gmail.com"; // hardcoded for now
+
+function placeOrder() {
+    fetch(`/orders/place?email=${email}`, {
+        method: "POST"
+    })
+    .then(res => res.text())
+    .then(msg => {
+        document.getElementById("msg").innerText = msg;
+        if (msg.includes("success")) {
+            setTimeout(() => {
+                window.location.href = "/orders.html";
+            }, 1000);
+        }
+    });
+}
+</script>
+
+</body>
+</html>

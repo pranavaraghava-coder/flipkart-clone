@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Cart</title>
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+        .container { padding: 40px 60px; }
+        .title { font-size: 26px; margin-bottom: 20px; }
+
+        .item {
+            display: grid;
+            grid-template-columns: 80px 1fr 120px 120px;
+            align-items: center;
+            padding: 20px 0;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .item img {
+            width: 60px;
+            height: 60px;
+            object-fit: contain;
+        }
+
+        .qty {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .qty button {
+            padding: 5px 10px;
+            border: none;
+            background: #eee;
+            cursor: pointer;
+        }
+
+        .total-box {
+            margin-top: 30px;
+            text-align: right;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            background: black;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="navbar">
+    <div class="logo">MINI FLIPKART</div>
+    <div>
+        <a href="products.html">Products</a>
+        <a href="orders.html">Orders</a>
+    </div>
+</div>
+
+<div class="container">
+    <div class="title">Your Cart</div>
+
+    <div id="cart"></div>
+
+    <div class="total-box">
+        <div id="total"></div>
+        <button class="btn" onclick="placeOrder()">Place Order</button>
+    </div>
+</div>
+
+<script>
+
+const token = localStorage.getItem("token");
+
+function loadCart() {
+
+    fetch("http://localhost:8080/cart", {
+        headers: { "Authorization": "Bearer " + token }
+    })
+    .then(res => res.json())
+    .then(items => {
+
+        const container = document.getElementById("cart");
+        container.innerHTML = "";
+
+        items.forEach(i => {
+
+            const div = document.createElement("div");
+            div.className = "item";
+
+            div.innerHTML = `
+                <img src="https://via.placeholder.com/60">
+                <div>${i.productName}</div>
+
+                <div class="qty">
+                    <button onclick="dec(${i.productId})">-</button>
+                    ${i.quantity}
+                    <button onclick="inc(${i.productId})">+</button>
+                </div>
+
+                <div>₹ ${i.subtotal}</div>
+            `;
+
+            container.appendChild(div);
+        });
+    });
+
+    fetch("http://localhost:8080/cart/total", {
+        headers: { "Authorization": "Bearer " + token }
+    })
+    .then(res => res.json())
+    .then(total => {
+        document.getElementById("total").innerText = "Total: ₹ " + total;
+    });
+}
+
+function inc(id) {
+    fetch(`/cart/add?productId=${id}`, {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + token }
+    }).then(loadCart);
+}
+
+function dec(id) {
+    fetch(`/cart/remove?productId=${id}`, {
+        method: "PUT",
+        headers: { "Authorization": "Bearer " + token }
+    }).then(loadCart);
+}
+
+function placeOrder() {
+    fetch("/orders/place", {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + token }
+    })
+    .then(res => res.text())
+    .then(msg => {
+        alert(msg);
+        loadCart();
+    });
+}
+
+loadCart();
+
+</script>
+
+</body>
+</html>
